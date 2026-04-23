@@ -766,6 +766,12 @@ body.shake {
   height: 90px;
   image-rendering: pixelated;
   margin-bottom: 6px;
+  animation: podiumBounce 1.2s ease-in-out infinite;
+}
+
+@keyframes podiumBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 
 .podium-info {
@@ -843,6 +849,10 @@ body.shake {
   color: var(--text-dim);
   flex-shrink: 0;
   text-align: right;
+}
+
+.race-again-btn {
+  margin-top: 24px;
 }
 
 /* ============================================

@@ -31,6 +31,7 @@ function handleCreate() {
   createRoom().then((code) => {
     document.getElementById('room-code-display').textContent = code;
     document.getElementById('room-code-share').textContent = code;
+    history.replaceState(null, '', '?room=' + code);
     showScreen('lobby-screen');
     setupDisconnect();
   }).catch((err) => {
@@ -46,6 +47,7 @@ function handleJoin() {
     return;
   }
   joinRoom(code).then((code) => {
+    history.replaceState(null, '', '?room=' + code);
     showScreen('select-screen');
     setupDisconnect();
   }).catch((err) => {
@@ -120,12 +122,9 @@ function selectCharacterCard(charId) {
   const card = document.getElementById('char-card-' + charId);
   if (card.classList.contains('taken')) return;
 
-  // If already selected something else, deselect first
-  if (APP.myCharacterId && APP.myCharacterId !== charId) {
-    deselectCharacter();
-    const oldCard = document.getElementById('char-card-' + APP.myCharacterId);
-    if (oldCard) oldCard.classList.remove('mine');
-  }
+  // If already locked in, don't allow changing
+  const myCard = APP.myCharacterId ? document.getElementById('char-card-' + APP.myCharacterId) : null;
+  if (myCard && myCard.classList.contains('mine')) return;
 
   // Show the selection modal
   APP.myCharacterId = charId;
@@ -504,8 +503,31 @@ function showResults() {
     container.appendChild(listEl);
   }
 
+  // Race Again button (host only)
+  if (APP.room && isHost(APP.room)) {
+    const againBtn = document.createElement('button');
+    againBtn.className = 'btn btn-primary race-again-btn';
+    againBtn.textContent = 'RACE AGAIN';
+    againBtn.addEventListener('click', handleRaceAgain);
+    container.appendChild(againBtn);
+  }
+
   // Confetti
   launchConfetti();
+}
+
+function handleRaceAgain() {
+  if (!roomRef) return;
+  // Reset room state — keep players, clear seed
+  roomRef.update({
+    state: 'selecting',
+    seed: null,
+    winner: null,
+  });
+  // Clear local race state
+  APP.raceResult = null;
+  APP.raceRenderer = null;
+  showScreen('select-screen');
 }
 
 function launchConfetti() {
@@ -700,6 +722,12 @@ async function init() {
   window.addEventListener('resize', () => {
     if (APP.raceRenderer) APP.raceRenderer.resize();
   });
+
+  // Check for room code in URL
+  const urlRoom = new URLSearchParams(window.location.search).get('room');
+  if (urlRoom) {
+    document.getElementById('join-code-input').value = urlRoom.toUpperCase();
+  }
 
   // Show landing
   showScreen('landing-screen');
